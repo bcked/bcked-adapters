@@ -15,10 +15,13 @@ const MAX_AGE_DAYS = 3;
 
 /**
  * Backing that comes from reports is older by design. Allowed age in days per issuer: the report
- * interval plus the time until the report is published. Applies to all its tokens on every chain.
+ * interval plus the time until the report is published, plus up to a week until the weekly
+ * attestation update picks it up. Applies to all its tokens on every chain.
  */
 const MAX_REPORT_AGE_DAYS: Record<string, number> = {
-    paxos: 62, // monthly attestation reports (PAXG, BUSD)
+    // Monthly attestation reports (PAXG, BUSD, PYUSD, USDG). USDG's report of 2026-10-31 was still
+    // not published on 2026-12-03, more than a month after its date.
+    paxos: 75,
     circle: 62, // monthly attestation reports, published weeks after the dates they cover (USDC)
     tether: 140, // quarterly reports (USDT, XAUT)
 };
