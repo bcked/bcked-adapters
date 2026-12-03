@@ -8,8 +8,9 @@
  * Usage (in a records checkout as working directory, with ALCHEMY_API_KEY or ETHEREUM_RPC set):
  *   bun <adapters>/scripts/history/rebuild_prices.ts [<from YYYY-MM-DD> [<to YYYY-MM-DD>]]
  *
- * Days before a feed existed have no row. Existing rows of a day are kept, so the script can run
- * again. FEEDS=<name,...> limits the run to these feeds (names in FEEDS of chainlink.ts), e.g. to
+ * Days before a feed existed have no row. A day's row is added only where no existing row is within
+ * NEAR_MS of it, so the script can run again, and a crawl late in the day (the crawler sometimes
+ * runs only every 6 to 23 hours) does not leave the start of the day without a price. FEEDS=<name,...> limits the run to these feeds (names in FEEDS of chainlink.ts), e.g. to
  * rebuild one feed after its rows were removed. Reads need an archive node, which Alchemy provides.
  */
 import { Contract, JsonRpcProvider, formatUnits } from "ethers";
@@ -264,18 +265,24 @@ for (let i = 0; i < days.length; i += PARALLEL_DAYS) {
         console.log(new Date(days[i]! * 1000).toISOString().slice(0, 10));
 }
 
+// Prices of underlying assets are looked up within 12 hours of a report (precompile_underlying_assets.ts),
+// so no gap between rows should be longer than that.
+const NEAR_MS = 6 * 60 * 60 * 1000;
+
 for (const [id, series] of Object.entries(prices)) {
     const dir = path.join("assets", id, "records");
     const file = path.join(dir, "price.csv");
     mkdirSync(dir, { recursive: true });
     const rows = readRows(file);
-    const days = new Set([...rows.keys()].map((timestamp) => timestamp.slice(0, 10)));
+    const times = [...rows.keys()].map((timestamp) => Date.parse(timestamp));
     let added = 0;
-    for (const [timestamp, usd] of series)
-        if (!days.has(timestamp.slice(0, 10))) {
-            rows.set(timestamp, String(usd));
-            added++;
-        }
+    for (const [timestamp, usd] of series) {
+        const time = Date.parse(timestamp);
+        if (rows.has(timestamp) || times.some((other) => Math.abs(other - time) < NEAR_MS))
+            continue;
+        rows.set(timestamp, String(usd));
+        added++;
+    }
     const sorted = [...rows.entries()].sort(([a], [b]) => a.localeCompare(b));
     writeFileSync(
         file,

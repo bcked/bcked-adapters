@@ -35,7 +35,8 @@ async function* match(
 
         const market_cap = await marketCapLookup.getClosest(underlyingEntry.timestamp, window);
 
-        if (!market_cap) continue;
+        // No ratio without tokens in circulation.
+        if (!market_cap || !(market_cap.usd > 0)) continue;
 
         yield {
             timestamp: underlyingEntry.timestamp,

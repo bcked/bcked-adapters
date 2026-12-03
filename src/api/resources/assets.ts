@@ -356,7 +356,7 @@ export class Asset extends JsonResources {
     async supplyHour(id: bcked.entity.Id, stats: Stats<bcked.asset.SupplyAmount> | undefined) {
         if (!stats?.min || !stats.max || !stats.median) return;
 
-        if (!stats.median.amount) return;
+        if (typeof stats.median.amount !== "number") return;
 
         return {
             ...hourBaseResource(`/assets/${id}/supply`, stats.median.timestamp),

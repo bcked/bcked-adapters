@@ -7,6 +7,20 @@ import path from "path";
 import { readCSV, writeToCsv } from "../../utils/csv";
 import { remove } from "../../utils/files";
 
+/**
+ * The supply amount of a record: the first positive of circulating, total, issued and max.
+ * Circulating comes first, because the total can include unbacked tokens, e.g. tokens held in the
+ * issuer's treasury. Empty CSV cells are read as empty strings, so only numbers count. A record whose
+ * numbers are all 0 has a supply of 0, e.g. after every token on a chain was redeemed (JTRSY on
+ * Arbitrum in November 2026). Null without any number.
+ */
+export function supplyAmount(entry: bcked.asset.Supply): number | null {
+    const values = [entry.circulating, entry.total, entry.issued, entry.max].filter(
+        (value): value is number => typeof value === "number"
+    );
+    return values.find((value) => value > 0) ?? (values.includes(0) ? 0 : null);
+}
+
 async function* computeSupplyFallback(
     id: bcked.asset.Id
 ): AsyncIterableIterator<bcked.asset.SupplyAmount> {
@@ -17,20 +31,8 @@ async function* computeSupplyFallback(
     const supplyEntries = readCSV<bcked.asset.Supply>(supplyCsv);
 
     for await (const supplyEntry of supplyEntries) {
-        // Get closest prices to the current entry for all underlying assets
-
-        // Define fallback for supply data.
-        // Circulating supply comes first, because the total can include unbacked tokens, e.g. tokens
-        // held in the issuer's treasury.
-        // Empty CSV cells are read as empty strings, so take the first actual number.
-        const amount = [
-            supplyEntry.circulating,
-            supplyEntry.total,
-            supplyEntry.issued,
-            supplyEntry.max,
-        ].find((value): value is number => typeof value === "number" && value > 0);
-
-        if (!amount) continue;
+        const amount = supplyAmount(supplyEntry);
+        if (amount === null) continue;
 
         yield {
             ...supplyEntry,
