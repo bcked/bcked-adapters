@@ -1,5 +1,7 @@
 import axios, { AxiosError } from "axios";
 
+import { isRateLimited } from "../utils/rate_limit";
+
 const LOGS_CHANNEL = "@bcked_logs";
 
 async function sendTelegramMessage(token: string, chatId: string, text: string) {
@@ -10,6 +12,11 @@ async function sendTelegramMessage(token: string, chatId: string, text: string) 
 }
 
 export async function sendErrorReport(subject: string, error: any) {
+    // Rate limits are retried and read again by the next crawl, see src/utils/rate_limit.ts.
+    if (isRateLimited(error)) {
+        console.warn(`Rate limited, not reported: ${subject}`);
+        return;
+    }
     const token = process.env["BCKED_WATCHER_BOT_TOKEN"];
     if (!token) {
         console.info("Error report not sent, BCKED_WATCHER_BOT_TOKEN is not set");

@@ -18,24 +18,13 @@ import {
     type Networkish,
 } from "ethers";
 
+import { isRateLimited } from "../../utils/rate_limit";
+
 const ATTEMPTS = 6;
 
 /** The error as text. ethers puts the HTTP status and response body into the message. */
 function describe(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * Whether an error is the RPC's rate limit: HTTP 429, TronGrid's credit message, or BNB Chain's
- * "method eth_call in batch triggered rate limit" (error -32005).
- */
-export function isRateLimit(error: unknown): boolean {
-    const text = describe(error);
-    return (
-        text.includes("429") ||
-        text.includes("credit rate exceeded") ||
-        text.includes("triggered rate limit")
-    );
 }
 
 /** Milliseconds to wait after a rate-limit error: the suspension it names plus a second. */
@@ -77,7 +66,7 @@ export class ThrottledProvider extends JsonRpcProvider {
                 try {
                     return await super._send(payload);
                 } catch (error) {
-                    if (attempt >= ATTEMPTS || !isRateLimit(error)) throw error;
+                    if (attempt >= ATTEMPTS || !isRateLimited(error)) throw error;
                     await sleep(suspension(error));
                 }
             }
