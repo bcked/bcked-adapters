@@ -76,10 +76,14 @@ const RPC_URLS: Record<string, string> = {
 const NO_BATCH = new Set(["xlayer"]);
 
 // RPCs with a strict rate limit get batches of at most `batch` calls, sent one at a time with a
-// gap in milliseconds (see throttled.ts). TronGrid without an API key: 300 credits per second, which
-// allows about three eth_calls per second and no batches.
+// gap in milliseconds (see throttled.ts). Measured on 2026-11-26 and 2026-12-08:
+// - TronGrid without an API key: 300 credits per second, about three eth_calls per second, no
+//   batches.
+// - BNB Chain's public RPC: batches of 10 always pass, of 20 or more often fail ("method eth_call in
+//   batch triggered rate limit"). ethers batches up to 100 calls by default.
 const THROTTLED: Record<string, { batch: number; gap: number }> = {
     tron: { batch: 1, gap: 400 },
+    bsc: { batch: 10, gap: 100 },
 };
 
 const CHAIN_IDS: Record<string, number> = {

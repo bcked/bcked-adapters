@@ -7,8 +7,24 @@ import {
 } from "@solana/spl-token";
 import { Connection, PublicKey, type TokenAmount } from "@solana/web3.js";
 import { format, toISOString } from "../../utils/string_formatting";
+import { retry } from "./evm";
 
 const RPC_URL = "https://solana-mainnet.g.alchemy.com/v2/{ALCHEMY_API_KEY}";
+
+/**
+ * A connection whose RPC calls are retried after a pause (retry in evm.ts). Alchemy answers bursts
+ * with HTTP 429, and web3.js gives up after about 15 seconds of its own retries.
+ */
+export function retryingConnection(url: string): Connection {
+    return new Proxy(new Connection(url), {
+        get(target, property, receiver) {
+            const value: unknown = Reflect.get(target, property, receiver);
+            if (typeof value != "function") return value;
+            return (...args: unknown[]) =>
+                retry(() => (value as (...a: unknown[]) => Promise<unknown>).apply(target, args));
+        },
+    });
+}
 
 function formatUnits(value: string | number | bigint, decimals: string | number | bigint): string {
     const _value = BigInt(value);
@@ -25,7 +41,7 @@ export class SolanaChain implements bcked.query.ChainModule {
     private _connection: Connection;
 
     constructor() {
-        this._connection = new Connection(this.getRpcUrl(true));
+        this._connection = retryingConnection(this.getRpcUrl(true));
     }
 
     private getRpcUrl(replace = false): string {

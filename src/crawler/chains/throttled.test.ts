@@ -11,6 +11,14 @@ describe("throttled provider", () => {
         expect(suspension(error)).toBe(5000);
     });
 
+    it("recognizes BNB Chain's batch rate limit", () => {
+        const error = new Error(
+            'missing response for request (value=[ { "error": { "code": -32005, "message": "method eth_call in batch triggered rate limit" }, "id": null, "jsonrpc": "2.0" } ])'
+        );
+        expect(isRateLimit(error)).toBe(true);
+        expect(suspension(error)).toBe(6000);
+    });
+
     it("leaves other errors alone", () => {
         expect(isRateLimit(new Error("execution reverted"))).toBe(false);
         expect(suspension(new Error("429"))).toBe(6000);
