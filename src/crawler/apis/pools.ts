@@ -8,9 +8,10 @@
  *   whirlpool program (https://github.com/orca-so/whirlpools, Apache-2.0): sqrt_price (u128 Q64.64)
  *   at byte 65, token_mint_a at 101, token_vault_a at 133, token_mint_b at 181, token_vault_b at 213.
  */
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { formatUnits } from "ethers";
 import { ChainProxy } from "../chains/proxy";
+import { retryingConnection } from "../chains/solana";
 import { format, toISOString } from "../../utils/string_formatting";
 import { ApiProxy } from "./proxy";
 
@@ -85,7 +86,7 @@ async function curve(source: Extract<PoolSource, { kind: "curve" }>) {
 }
 
 async function whirlpool(source: Extract<PoolSource, { kind: "whirlpool" }>) {
-    const connection = new Connection(
+    const connection = retryingConnection(
         format(SOLANA_RPC, { ALCHEMY_API_KEY: process.env["ALCHEMY_API_KEY"]! })
     );
     const info = await connection.getAccountInfo(new PublicKey(source.pool));
