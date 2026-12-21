@@ -9,8 +9,10 @@
  * FBTC (https://docs.fbtc.com/ecosystem/locked-fbtc-token). Each chain gets the share of FBTC_ASSETS
  * (all FBTC and Locked FBTC) that matches its supply. Ignition's list of Locked FBTC contracts misses
  * some; the ones marked below were found as contracts that burn FBTC and return it from fbtc(). On
- * 2026-11-08 the feed reported 8,322.7 BTC and these tokens held 8,322.6. FBTC on Solana is left
- * out: it is a bridged copy, and counting it went 162 BTC over the feed.
+ * 2026-11-08 the feed reported 8,322.7 BTC and these tokens held 8,322.6, on 2026-12-21 6,350.15 and
+ * 6,350.10. FBTC on Solana is left out: it is a bridged copy, and counting it went 162 BTC over the
+ * feed. FBTC on Sui is counted through its LayerZero contract on Ethereum, not on Sui, for the same
+ * reason.
  */
 import type { PorFeed } from "../../src/crawler/adapters/por_share";
 
@@ -45,6 +47,9 @@ export const FBTC_ASSETS: bcked.asset.Id[] = [
     "mantle:0x93C6afA1882ea5E5bF403cA8fcb5aF87409EeCd0",
     "bob:0xEE03e367bcB59A9b4c1c0ea495A2e9cAC36372C8", // Bedrock
     "bob:0xd681C5574b7F4E387B608ed9AF5F5Fc88662b37c", // PumpBTC
+    // FBTC.SUI: FBTC on Sui (listed in Ignition's docs), held on Ethereum by this LayerZero
+    // contract (token() is FBTC). Moved there from Avalon's Locked FBTC on 2026-12-14.
+    "ethereum:0x6f855c82b38b2b79f8c69708fde6dfaf9e363281",
 ];
 
 const details: bcked.token.Details = {
